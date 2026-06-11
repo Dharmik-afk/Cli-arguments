@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(SOURCES 
-    src/cli.cpp
+    ./src/args_parser.cpp
+    ./src/parsed_args.cpp
 )
 add_library(Cli STATIC ${SOURCES})
 
