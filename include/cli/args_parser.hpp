@@ -12,6 +12,25 @@
 namespace Cli {
 
 class ArgsParser {
+
+public:
+  explicit ArgsParser(std::vector<Option> schema)
+      : root_{"", "", "", "", {}, 0, {}, std::move(schema), {}} {}
+
+  explicit ArgsParser(Command root_command) : root_(std::move(root_command)) {}
+
+  std::optional<ParsedArgs> parse(int argc, char **argv) const;
+  bool dispatch(const ParsedArgs &args) const;
+
+  ParseStatus get_status() const { return status_; }
+  std::string_view get_context() const { return problem_context_; }
+  std::string_view get_program_name() const { return program_name_; }
+  const std::vector<std::string_view> &get_help_path() const {
+    return help_path_;
+  }
+  const Command &get_root_command() const { return root_; }
+  const std::vector<Option> &get_schema() const { return root_.options; }
+
 private:
   Command root_;
   mutable ParseStatus status_ = ParseStatus::None;
@@ -40,24 +59,7 @@ private:
       std::unordered_map<std::string_view, std::string_view> &flags) const;
   std::vector<std::string_view>
   positional_names_for(const Command &scope) const;
-
-public:
-  explicit ArgsParser(std::vector<Option> schema)
-      : root_{"", "", "", "", {}, 0, {}, std::move(schema), {}} {}
-
-  explicit ArgsParser(Command root_command) : root_(std::move(root_command)) {}
-
-  std::optional<ParsedArgs> parse(int argc, char **argv) const;
-  bool dispatch(const ParsedArgs &args) const;
-
-  ParseStatus get_status() const { return status_; }
-  std::string_view get_context() const { return problem_context_; }
-  std::string_view get_program_name() const { return program_name_; }
-  const std::vector<std::string_view> &get_help_path() const {
-    return help_path_;
-  }
-  const Command &get_root_command() const { return root_; }
-  const std::vector<Option> &get_schema() const { return root_.options; }
+  friend ArgsParser cmd(Command);
 };
 
 std::string handleError(const ArgsParser &parser);

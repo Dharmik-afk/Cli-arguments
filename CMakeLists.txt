@@ -9,9 +9,11 @@ set(SOURCES
     ./src/args_parser.cpp
     ./src/parsed_args.cpp
 )
+
 add_library(Cli STATIC ${SOURCES})
 
 target_include_directories(Cli PUBLIC "include/")
+target_include_directories(Cli PRIVATE "include/cli/")
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
