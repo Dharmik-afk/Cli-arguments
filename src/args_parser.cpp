@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 
 namespace Cli {
 
@@ -59,15 +60,15 @@ std::vector<std::string_view> option_names(const Option &opt) {
   return names;
 }
 
-std::string primary_option_name(const Option &opt) {
+std::string_view primary_option_name(const Option &opt) {
   if (!opt.long_flag.empty()) {
-    return std::string(opt.long_flag);
+    return opt.long_flag;
   }
   if (!opt.short_flag.empty()) {
-    return std::string(opt.short_flag);
+    return opt.short_flag;
   }
   if (!opt.aliases.empty()) {
-    return std::string(opt.aliases.front());
+    return opt.aliases.front();
   }
   return "<option>";
 }
@@ -223,9 +224,10 @@ std::vector<std::string_view> command_positional_names(const Command &scope) {
   return scope.positional_names;
 }
 
-std::string missing_positional_name(const Command &scope, std::size_t index) {
+std::string_view missing_positional_name(const Command &scope,
+                                         std::size_t index) {
   if (index < scope.positional_names.size()) {
-    return std::string(scope.positional_names[index]);
+    return scope.positional_names[index];
   }
   return "positional";
 }
