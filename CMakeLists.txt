@@ -7,7 +7,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(SOURCES 
     ./src/args_parser.cpp
-    ./src/parsed_args.cpp
+	./src/error_formatter.cpp
+	./src/help_formatter.cpp
 )
 
 add_library(Cli STATIC ${SOURCES})
