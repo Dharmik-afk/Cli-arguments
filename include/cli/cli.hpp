@@ -1,7 +1,5 @@
 #pragma once
 
-#pragma once
-
 #include "args_parser.hpp"
 #include "cli_types.hpp"
 #include "command_resolver.hpp"
@@ -11,3 +9,5 @@
 
 #include "error_formatter.hpp"
 #include "help_formatter.hpp"
+
+#include "cli_builder.hpp"

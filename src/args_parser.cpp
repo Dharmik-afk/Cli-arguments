@@ -98,15 +98,35 @@ ParseResult ArgsParser::parse(int argc, char **argv) const {
       [&](std::string_view program, const std::vector<const Command *> &chain,
           const std::vector<std::string_view> &path,
           std::unordered_map<std::string_view, std::string_view> values,
-          std::vector<std::string_view> positionals) -> ParseResult {
+          std::vector<std::string_view> positionals
+
+          ) -> ParseResult {
     ParseResult out;
     out.program_name = program;
+
     const Command *final_scope = chain.back();
 
-    const auto effective = resolver.effective_options(chain);
+    const bool final_has_valid_default =
+        !final_scope->default_subcommand.empty() &&
+        resolver.find_subcommand(*final_scope,
+                                 final_scope->default_subcommand) != nullptr;
 
-    // Apply fallbacks:
-    // explicit CLI value > environment variable > default value.
+    // If the final command is a command group and no subcommand
+    // was selected, report a missing subcommand error.
+    //
+    // Example:
+    //   program repo
+    //
+    // where repo has subcommands but no handler and no default.
+    if (!final_scope->subcommands.empty() && !final_scope->handler &&
+        positionals.empty() && !final_has_valid_default) {
+      out.status = ParseStatus::MissingCommand;
+      out.context = final_scope->name;
+      out.help_path = path;
+      return out;
+    }
+
+    const auto effective = resolver.effective_options(chain);
     for (const Option *opt : effective) {
       const std::string_view canonical = primary_option_name(*opt);
 
