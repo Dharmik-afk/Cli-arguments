@@ -1,6 +1,8 @@
 build/
+temp/
 compile_commands.json
 *.out
 *.o
 .clangd
 .cache
+

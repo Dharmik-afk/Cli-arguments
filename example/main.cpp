@@ -1,163 +1,139 @@
-#include "cli/cli.hpp"
+// main.cpp
+#include <print>
+#include <string_view>
 
-#include <iostream>
+import cli;
 
 using namespace Cli;
 
-// ------------------------------------------------------------
-// Handlers
-// ------------------------------------------------------------
-
-void handle_install(const ParsedArgs &args) {
-  const auto package = args.get_positional_named("package");
-  const auto version = args.get_string("--version");
-  const auto out_dir = args.get_string("--output");
-
-  std::cout << "install command\n";
-  std::cout << "package: " << package.value_or("<missing>") << '\n';
-  std::cout << "version: " << version.value_or("<none>") << '\n';
-  std::cout << "output : " << out_dir.value_or("<none>") << '\n';
-
-  if (args.has("--verbose")) {
-    std::cout << "verbose: on\n";
-  }
-}
-
-void handle_remove(const ParsedArgs &args) {
-  std::cout << "remove command package\n";
-  std::cout << "package: "
-            << args.get_positional_named("package").value_or("<missing>")
-            << '\n';
-}
-
-void handle_search(const ParsedArgs &args) {
-  std::cout << "search command\n";
-  std::cout << "query: "
-            << args.get_positional_named("query").value_or("<missing>") << '\n';
-}
-
-void handle_repo_add(const ParsedArgs &args) {
-  std::cout << "repo add\n";
-  std::cout << "url: " << args.get_positional_named("url").value_or("<missing>")
-            << '\n';
-}
-
-void handle_repo_list(const ParsedArgs &) { std::cout << "repo list\n"; }
-
-// ------------------------------------------------------------
-// Options
-// ------------------------------------------------------------
-
-constexpr OptionSpec verbose_opt =
-    option("-v", "--verbose").description("Enable verbose output").boolean();
-
-constexpr OptionSpec output_opt = option("-o", "--output")
-                                      .description("Output directory")
-                                      .value("dir")
-                                      .default_value("dist")
-                                      .env("MYPKG_OUTPUT")
-                                      .string();
-
-constexpr OptionSpec version_opt = option("-V", "--version")
-                                       .description("Package version")
-                                       .alias("--release")
-                                       .value("ver")
-                                       .default_value("latest")
-                                       .env("MYPKG_VERSION")
-                                       .string();
-
-// ------------------------------------------------------------
-// Commands
-// ------------------------------------------------------------
-
-constexpr CommandSpec install_cmd = cmd("install", "Install a package")
-                                        .category("Package")
-                                        .positional_names("package")
-                                        .required_positional(1)
-                                        .options(version_opt, output_opt)
-                                        .handler(&handle_install);
-
-constexpr CommandSpec remove_cmd = cmd("remove", "Remove a package")
-                                       .category("Package")
-                                       .positional_names("package")
-                                       .required_positional(1)
-                                       .handler(&handle_remove);
-
-constexpr CommandSpec search_cmd = cmd("search", "Search packages")
-                                       .category("Package")
-                                       .positional_names("query")
-                                       .required_positional(1)
-                                       .handler(&handle_search);
-
-constexpr CommandSpec repo_add_cmd = cmd("add", "Add a repository")
-                                         .category("Repository")
-                                         .positional_names("url")
-                                         .required_positional(1)
-                                         .handler(&handle_repo_add);
-
-constexpr CommandSpec repo_list_cmd = cmd("list", "List repositories")
-                                          .category("Repository")
-                                          .handler(&handle_repo_list);
-
-constexpr CommandSpec repo_cmd = cmd("repo", "Repository management")
-                                     .category("Repository")
-                                     .subcommands(repo_add_cmd, repo_list_cmd);
-
-constexpr CommandSpec root_cmd =
-    cmd("mypkg", "My package manager")
-        .options(verbose_opt)
-        .subcommands(install_cmd, remove_cmd, search_cmd, repo_cmd);
-
-// ------------------------------------------------------------
-// Compile-time sanity checks
-// ------------------------------------------------------------
-
-static_assert(verbose_opt.has_value == false);
-static_assert(output_opt.has_value == true);
-static_assert(version_opt.has_value == true);
-
-static_assert(install_cmd.option_count == 2);
-static_assert(install_cmd.required_positionals == 1);
-
-static_assert(repo_cmd.subcommand_count == 2);
-static_assert(root_cmd.subcommand_count == 4);
-
-// ------------------------------------------------------------
-// main
-// ------------------------------------------------------------
-
 int main(int argc, char **argv) {
-  Command root = to_command(root_cmd);
+  // ----- Public API: Flags & Helpers -----
+  // Options can be created using presets (flags::...) or fluent helpers (flag(), param()):
+  const Option verbose = flags::verbose();
+
+  const Option output = flags::output("dist")
+                            .env("MYPKG_OUTPUT")
+                            .named("dir");
+
+  const Option version = param("-V, --version", "Package version", "ver")
+                             .default_to("latest")
+                             .alias("--release")
+                             .env("MYPKG_VERSION");
+
+  // ----- Public API: Command -----
+  // Commands can have:
+  // - description
+  // - category for help grouping
+  // - positional_names for named access
+  // - required_positionals count
+  // - handler for direct dispatch
+  // - options
+  // - nested subcommands
+  const Command install{
+      .name = "install",
+      .description = "Install a package",
+      .category = "Package",
+      .positional_names = {"package"},
+      .required_positionals = 1,
+      .handler =
+          [&](const ParsedArgs &args) {
+            auto package = args.get_positional_named("package");
+            auto ver = args.get(version);
+            auto out_dir = args.get(output);
+
+            std::println("install command");
+            std::println("package: {}", package.value_or("<missing>"));
+            std::println("version: {}", ver.value_or("<none>"));
+            std::println("output : {}", out_dir.value_or("<none>"));
+
+            if (args.has(verbose)) {
+              std::println("verbose: on");
+            }
+          },
+      .options = {version, output}};
+
+  const Command remove{
+      .name = "remove",
+      .description = "Remove a package",
+      .category = "Package",
+      .positional_names = {"package"},
+      .required_positionals = 1,
+      .handler = [](const ParsedArgs &args) {
+        std::println("remove command package");
+        std::println("package: {}",
+                     args.get_positional_named("package").value_or("<missing>"));
+      }};
+
+  const Command search{
+      .name = "search",
+      .description = "Search packages",
+      .category = "Package",
+      .positional_names = {"query"},
+      .required_positionals = 1,
+      .handler = [](const ParsedArgs &args) {
+        std::println("search command");
+        std::println("query: {}",
+                     args.get_positional_named("query").value_or("<missing>"));
+      }};
+
+  const Command repo_add{
+      .name = "add",
+      .description = "Add a repository",
+      .category = "Repository",
+      .positional_names = {"url"},
+      .required_positionals = 1,
+      .handler = [](const ParsedArgs &args) {
+        std::println("repo add");
+        std::println("url: {}",
+                     args.get_positional_named("url").value_or("<missing>"));
+      }};
+
+  const Command repo_list{
+      .name = "list",
+      .description = "List repositories",
+      .category = "Repository",
+      .handler = [](const ParsedArgs &) { std::println("repo list"); }};
+
+  const Command repo{.name = "repo",
+                     .description = "Repository management",
+                     .category = "Repository",
+                     .subcommands = {repo_add, repo_list}};
+
+  // ----- Public API: root Command -----
+  // Root can hold global flags, default subcommand, and top-level subcommands.
+  const Command root{.description = "My package manager",
+                     .positional_names = {},
+                     .handler = {},
+                     .options = {verbose},
+                     .subcommands = {install, remove, search, repo}};
 
   ArgsParser parser(root);
 
-  ParseResult result = parser.parse(argc, argv);
-
-  if (result.help_requested()) {
-    std::cout << format_help(parser.get_root_command(), result.program_name,
-                             result.help_path);
-
-    return 0;
+  auto args = parser.parse_expected(argc, argv);
+  if (!args) {
+    std::print("{}", args.error());
+    return args.error().is_help() ? 0 : 1;
   }
 
-  if (!result.ok()) {
-    std::cerr << format_parse_error(parser.get_root_command(), result);
+  // ----- Public API: ParsedArgs -----
+  // `is(...)` checks the active command path.
+  // `has(opt)` or `has("--flag")` checks presence.
+  // `get(opt)` or `get("--flag")` returns raw option values.
+  // `get_bool(...)`, `get_int(...)`, `get_double(...)` convert on demand.
+  // `get_positional(...)` uses indexes.
+  // `get_positional_named(...)` uses schema names.
+  std::println("program: {}", args->program_name());
 
-    return 1;
+  if (args->is("install")) {
+    std::println("dispatching install");
+  } else if (args->is({"repo", "add"})) {
+    std::println("dispatching repo add");
   }
 
-  const ParsedArgs &args = *result.args;
-
-  std::cout << "program: " << args.program_name() << '\n';
-
-  if (args.is("install")) {
-    std::cout << "dispatching install\n";
-  } else if (args.is({"repo", "add"})) {
-    std::cout << "dispatching repo add\n";
-  }
-
-  if (!parser.dispatch(args)) {
-    std::cout << "no handler attached for this command\n";
+  // ----- Public API: dispatch(...) -----
+  // If the command has a handler, the parser can execute it directly.
+  if (!parser.dispatch(*args)) {
+    std::println("no handler attached for this command");
   }
 
   return 0;
