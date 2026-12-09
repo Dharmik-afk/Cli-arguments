@@ -78,9 +78,10 @@ Follow this 3-step protocol:
 1. Create a scratch file in `./temp/` (e.g. `./temp/api_draft.cpp` or `./temp/scratch.md`).
 2. Write realistic caller-side code first, before implementing any backing logic:
    ```cpp
-   // ./temp/api_draft.cpp
-   auto args = parser.parse(argc, argv);
-   auto count = args.get_int(count_opt).value_or(1);
+   // ./temp/api_v2_draft.cpp
+   if (auto args = parser.parse_expected(argc, argv)) {
+     auto count = args->get_int(count_opt).value_or(1);
+   }
    ```
 3. **Verbal Testing Rule**: Read the call site aloud. If explaining how the caller accomplishes their goal requires multi-step ceremony (allocating temporary containers, managing manual checks), redesign the interface.
 
@@ -102,7 +103,7 @@ Follow this 3-step protocol:
 
 ### Step 3: Ergonomic Parameter and Return Rules
 
-- **Frictionless Inputs**: Accept vocabulary views (`std::string_view`, `std::span`) instead of `const std::string&` or `const std::vector<T>&`. Callers must never be forced to construct heap containers to call an API.
+- **Frictionless Inputs**: Accept vocabulary views (`std::string_view`, `std::span`) or `std::initializer_list` instead of `const std::string&` or `const std::vector<T>&` so callers are not forced to allocate heap containers.
 - **Composable Outputs**: Return `std::optional<T>` or `std::expected<T, E>`. Avoid throwing exceptions or returning sentinel values (`-1`, `nullptr`).
 - **Sensible Defaults & Presets**: Provide standard presets in `namespace flags` (`flags::verbose()`, `flags::config()`, etc.) for the 90% common cases.
 
@@ -121,13 +122,13 @@ When adding or refactoring C++ code, agents must strictly follow these rules:
 Always adhere to the canonical ordering in `.cppm` files:
 ```cpp
 module; // 1. Global Module Fragment (only #includes & macros allowed here)
-#include <charconv>
+#include <expected>
 #include <string_view>
 
 export module cli; // 2. Module Declaration
 
-// 3. Imports
-import std; // or specific module partitions
+// 3. Imports / Re-exports
+export import :types; // module partitions (CMake 3.28+); import std; requires CMake 3.30+
 
 // 4. Module Purview (Exported API)
 export namespace Cli {
@@ -194,10 +195,14 @@ Do **not** place private implementation details or heavy headers in `.cppm` file
 # Configure Ninja build with Clang
 cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug
 
-# Build target
+# Build library, example, and unit tests
 cmake --build build
 
-# Run the test binary
+# Run the unit test suite
+./build/unit_tests
+ctest --test-dir build --output-on-failure
+
+# Run the example binary
 ./build/example --help
 ```
 
@@ -207,16 +212,16 @@ cmake --build build
 
 Whenever assigned a task in this repository (bug fix, new feature, or module refactoring), follow this sequential checklist:
 
-- [ ] **1. Inspect Call Sites**: Review `example/main.cpp` and existing tests to understand the current behavior.
+- [ ] **1. Inspect Call Sites**: Review `example/main.cpp` and `tests/unit_test.cpp` to understand the current behavior.
 - [ ] **2. Prototype in `./temp/`**: Draft new signatures or call-site ergonomics in `./temp/` before editing production files.
 - [ ] **3. Apply Module & Linkage Rules**:
   - Keep `.cppm` interfaces lean.
   - Implement function bodies in `.cpp` files.
   - Verify no anonymous namespaces exist in `.cppm`.
   - Ensure all signature types are explicitly exported.
-- [ ] **4. Build & Verify**:
+- [ ] **4. Build & Run Unit Tests**:
   ```bash
-  cmake --build build
+  cmake --build build && ./build/unit_tests && ctest --test-dir build --output-on-failure
   ```
 - [ ] **5. Test Real Invocations**: Execute `./build/example` with various combinations:
   - Positional arguments (`./build/example install package_name`)
