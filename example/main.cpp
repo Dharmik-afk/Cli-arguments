@@ -1,42 +1,31 @@
 // main.cpp
-#include "cli/cli.hpp"
-
-#include <iostream>
+#include <print>
 #include <string_view>
+
+import cli;
 
 using namespace Cli;
 
 int main(int argc, char **argv) {
-  // ----- Public API: Option -----
-  // A flag can have short + long names, aliases, default value, env fallback,
-  // and a value type hint through `has_value` / `value_name`.
-  const Option verbose{.short_flag = "-v",
-                       .long_flag = "--verbose",
-                       .description = "Enable verbose output"};
+  // ----- Public API: Flags & Helpers -----
+  // Options can be created using presets (flags::...) or fluent helpers (flag(), param()):
+  const Option verbose = flags::verbose();
 
-  const Option output{.short_flag = "-o",
-                      .long_flag = "--output",
-                      .description = "Output directory",
-                      .default_value = "dist",
-                      .env_var = "MYPKG_OUTPUT",
-                      .value_name = "dir",
-                      .has_value = true};
+  const Option output = flags::output("dist")
+                            .env("MYPKG_OUTPUT")
+                            .named("dir");
 
-  const Option version{.short_flag = "-V",
-                       .long_flag = "--version",
-                       .aliases = {"--release"},
-                       .description = "Package version",
-                       .default_value = "latest",
-                       .env_var = "MYPKG_VERSION",
-                       .value_name = "ver",
-                       .has_value = true};
+  const Option version = param("-V, --version", "Package version", "ver")
+                             .default_to("latest")
+                             .alias("--release")
+                             .env("MYPKG_VERSION");
 
   // ----- Public API: Command -----
   // Commands can have:
   // - description
   // - category for help grouping
-  // - required_positionals
   // - positional_names for named access
+  // - required_positionals count
   // - handler for direct dispatch
   // - options
   // - nested subcommands
@@ -44,21 +33,21 @@ int main(int argc, char **argv) {
       .name = "install",
       .description = "Install a package",
       .category = "Package",
-      .required_positionals = 1,
       .positional_names = {"package"},
+      .required_positionals = 1,
       .handler =
-          [](const ParsedArgs &args) {
+          [&](const ParsedArgs &args) {
             auto package = args.get_positional_named("package");
-            auto version = args.get_string("--version");
-            auto out_dir = args.get_string("--output");
+            auto ver = args.get(version);
+            auto out_dir = args.get(output);
 
-            std::cout << "install command\n";
-            std::cout << "package: " << package.value_or("<missing>") << "\n";
-            std::cout << "version: " << version.value_or("<none>") << "\n";
-            std::cout << "output : " << out_dir.value_or("<none>") << "\n";
+            std::println("install command");
+            std::println("package: {}", package.value_or("<missing>"));
+            std::println("version: {}", ver.value_or("<none>"));
+            std::println("output : {}", out_dir.value_or("<none>"));
 
-            if (args.has("--verbose")) {
-              std::cout << "verbose: on\n";
+            if (args.has(verbose)) {
+              std::println("verbose: on");
             }
           },
       .options = {version, output}};
@@ -67,46 +56,43 @@ int main(int argc, char **argv) {
       .name = "remove",
       .description = "Remove a package",
       .category = "Package",
-      .required_positionals = 1,
       .positional_names = {"package"},
+      .required_positionals = 1,
       .handler = [](const ParsedArgs &args) {
-        std::cout << "remove command package\n";
-        std::cout << "package: "
-                  << args.get_positional_named("package").value_or("<missing>")
-                  << "\n";
+        std::println("remove command package");
+        std::println("package: {}",
+                     args.get_positional_named("package").value_or("<missing>"));
       }};
 
   const Command search{
       .name = "search",
       .description = "Search packages",
       .category = "Package",
-      .required_positionals = 1,
       .positional_names = {"query"},
+      .required_positionals = 1,
       .handler = [](const ParsedArgs &args) {
-        std::cout << "search command\n";
-        std::cout << "query: "
-                  << args.get_positional_named("query").value_or("<missing>")
-                  << "\n";
+        std::println("search command");
+        std::println("query: {}",
+                     args.get_positional_named("query").value_or("<missing>"));
       }};
 
   const Command repo_add{
       .name = "add",
       .description = "Add a repository",
       .category = "Repository",
-      .required_positionals = 1,
       .positional_names = {"url"},
+      .required_positionals = 1,
       .handler = [](const ParsedArgs &args) {
-        std::cout << "repo add\n";
-        std::cout << "url: "
-                  << args.get_positional_named("url").value_or("<missing>")
-                  << "\n";
+        std::println("repo add");
+        std::println("url: {}",
+                     args.get_positional_named("url").value_or("<missing>"));
       }};
 
   const Command repo_list{
       .name = "list",
       .description = "List repositories",
       .category = "Repository",
-      .handler = [](const ParsedArgs &) { std::cout << "repo list\n"; }};
+      .handler = [](const ParsedArgs &) { std::println("repo list"); }};
 
   const Command repo{.name = "repo",
                      .description = "Repository management",
@@ -123,30 +109,31 @@ int main(int argc, char **argv) {
 
   ArgsParser parser(root);
 
-  auto args = parser.parse(argc, argv);
+  auto args = parser.parse_expected(argc, argv);
   if (!args) {
-    std::cout << handleError(parser);
-    return 1;
+    std::print("{}", args.error());
+    return args.error().is_help() ? 0 : 1;
   }
 
   // ----- Public API: ParsedArgs -----
   // `is(...)` checks the active command path.
-  // `get(...)` / `get_string(...)` returns raw option values.
+  // `has(opt)` or `has("--flag")` checks presence.
+  // `get(opt)` or `get("--flag")` returns raw option values.
   // `get_bool(...)`, `get_int(...)`, `get_double(...)` convert on demand.
   // `get_positional(...)` uses indexes.
   // `get_positional_named(...)` uses schema names.
-  std::cout << "program: " << args->program_name() << "\n";
+  std::println("program: {}", args->program_name());
 
   if (args->is("install")) {
-    std::cout << "dispatching install\n";
+    std::println("dispatching install");
   } else if (args->is({"repo", "add"})) {
-    std::cout << "dispatching repo add\n";
+    std::println("dispatching repo add");
   }
 
   // ----- Public API: dispatch(...) -----
   // If the command has a handler, the parser can execute it directly.
   if (!parser.dispatch(*args)) {
-    std::cout << "no handler attached for this command\n";
+    std::println("no handler attached for this command");
   }
 
   return 0;

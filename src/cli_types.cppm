@@ -1,10 +1,13 @@
-#pragma once
+module;
 
 #include <functional>
+#include <string>
 #include <string_view>
 #include <vector>
 
-namespace Cli {
+export module cli:types;
+
+export namespace Cli {
 
 class ParsedArgs;
 
@@ -18,6 +21,30 @@ enum class ParseStatus {
   MissingCommand,
   InvalidValue
 };
+
+enum class ErrorType { OutOfRange, InvalidType, Conflict, Generic };
+
+struct ValidationError {
+  ErrorType type = ErrorType::Generic;
+  std::string_view flag = "";
+  std::string_view value = "";
+  std::string_view context = "";
+};
+
+struct ParseError {
+  ParseStatus status = ParseStatus::None;
+  std::string_view context = "";
+  std::string_view program_name = "";
+  std::vector<std::string_view> help_path{};
+  std::string message{};
+
+  [[nodiscard]] constexpr bool is_help() const noexcept {
+    return status == ParseStatus::HelpRequested;
+  }
+};
+
+[[nodiscard]] std::string formatError(const ValidationError &err);
+[[nodiscard]] std::string formatError(const ParseError &err);
 
 struct Option {
   std::string_view short_flag = "";
