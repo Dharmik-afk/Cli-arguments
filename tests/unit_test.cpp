@@ -50,7 +50,7 @@ static_assert(kConstTwoChar.short_flag.empty());
 static_assert(kConstTwoChar.long_flag == "id");
 
 int main() {
-  std::println("Running Cli-argument C++23 unit test suite...");
+  std::println("Running Cli-arguments C++23 unit test suite...");
 
   // 1. Fluent OptionBuilder with Deducing this + rvalue move build
   auto opt_b = flags::verbose()

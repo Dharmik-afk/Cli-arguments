@@ -1,13 +1,13 @@
 # AGENTS.md — Agent & Contributor Engineering Guidelines
 
-> **Target Audience:** Autonomous AI agents (Antigravity, Claude, Cursor, Copilot, etc.) and human engineers working on the `Cli-argument` codebase.
-> **Authoritative Skill Reference:** All work in this repository must comply with [SKILL.md](file:///data/data/com.termux/files/home/projects/Cli-argument/SKILL.md).
+> **Target Audience:** Autonomous AI agents (Antigravity, Claude, Cursor, Copilot, etc.) and human engineers working on the `Cli-arguments` codebase.
+> **Authoritative Skill Reference:** All work in this repository must comply with [SKILL.md](SKILL.md).
 
 ---
 
 ## 1. Mission & Engineering Principles
 
-`Cli-argument` is a high-performance, ergonomic command-line argument parsing library written in modern C++.
+`Cli-arguments` is a high-performance, ergonomic command-line argument parsing library written in modern C++.
 
 When modifying, extending, or refactoring this repository, agents must adhere to five core tenets:
 1. **Caller Ergonomics First**: CLI declaration and argument retrieval must be expressive, readable, and free of unnecessary ceremonial boilerplate.
@@ -21,7 +21,7 @@ When modifying, extending, or refactoring this repository, agents must adhere to
 ## 2. Repository Layout & C++23 Modules Architecture
 
 ```text
-Cli-argument/
+Cli-arguments/
 ├── .gitignore                    # Must contain build/ and temp/
 ├── CMakeLists.txt                # Root CMake 3.28+ FILE_SET CXX_MODULES target
 ├── SKILL.md                      # Technical skill guide for C++23 & Modules
