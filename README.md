@@ -2,7 +2,7 @@
 
 [![C++ Standard](https://img.shields.io/badge/C%2B%2B-23%20Modules-blue.svg)](https://en.cppreference.com/w/cpp/23)
 [![Build System](https://img.shields.io/badge/CMake-3.28%2B-orange.svg)](https://cmake.org)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/Dharmik-afk/Cli-arguments#license)
 
 A high-performance, ergonomic, and declarative Command-Line Interface (CLI) argument parsing library built natively for **ISO C++23 and C++23 Modules** (`import cli;`).
 
@@ -163,7 +163,7 @@ auto install_cmd = cmd("install", "Install package")
 
 ## Quick Start Example
 
-Here is a complete, runnable example using C++23 Modules (from [example/main.cpp](example/main.cpp)):
+Here is a complete, runnable example using C++23 Modules (from [example/main.cpp](https://github.com/Dharmik-afk/Cli-arguments/blob/main/example/main.cpp)):
 
 ```cpp
 #include <print>
@@ -383,8 +383,8 @@ ctest --test-dir build --output-on-failure
 ## Contributing & Agent Guidelines
 
 Contributors and AI assistants must follow the engineering protocols detailed in:
-- [AGENTS.md](AGENTS.md) — Operational instructions, workflow rules, and coding standards.
-- [SKILL.md](SKILL.md) — Comprehensive technical reference for C++23, Clang, CMake, and C++ Modules.
+- [AGENTS.md](https://github.com/Dharmik-afk/Cli-arguments/blob/main/AGENTS.md) — Operational instructions, workflow rules, and coding standards.
+- [SKILL.md](https://github.com/Dharmik-afk/Cli-arguments/blob/main/SKILL.md) — Comprehensive technical reference for C++23, Clang, CMake, and C++ Modules.
 
 ---
 
